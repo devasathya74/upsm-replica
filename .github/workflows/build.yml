@@ -149,11 +149,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK (platform 35 + build-tools 35.0.0)
-        uses: android-actions/setup-android@v3
-
       - name: Install Android platform-35 and build-tools 35.0.0
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDKMGR" --licenses >/dev/null || true
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build & sign UPSMReplica-debug.apk
         run: bash scripts/build_apk_cli.sh
