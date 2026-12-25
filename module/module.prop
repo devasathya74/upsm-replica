@@ -1,0 +1,6 @@
+id=upsm_replica
+name=UPSM Replica (HyperOS 3.0 Ultra Power Saver)
+version=v1.0.0
+versionCode=100
+author=Local Clean-Room Clone
+description=Rooted replica of HyperOS 3.0 Ultra Battery Saver (11-stage engine, atomic rollback, HOME role swap, 6-app minimal launcher companion, optional CPU/Doze/Wi-Fi limits) for Magisk, KernelSU, and APatch.

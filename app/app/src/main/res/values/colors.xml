@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="amoled_black">#000000</color>
+    <color name="surface_dark">#111315</color>
+    <color name="surface_pill">#1A1E22</color>
+    <color name="stroke_subtle">#2D343B</color>
+    <color name="accent_green">#22C55E</color>
+    <color name="text_primary">#F4F6F8</color>
+    <color name="text_secondary">#9AA4AF</color>
+    <color name="danger_red">#EF4444</color>
+</resources>

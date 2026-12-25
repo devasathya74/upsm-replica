@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ultra Power Saver</string>
+    <string name="tile_label">Ultra Saver</string>
+    <string name="notif_listener_label">UPSM Notification Filter</string>
+    <string name="status_active">Ultra Power Saving Mode: ACTIVE</string>
+    <string name="status_inactive">Ultra Power Saving Mode: OFF</string>
+    <string name="btn_enter_upsm">Turn ON Ultra Saver</string>
+    <string name="btn_exit_upsm">Exit Ultra Saver</string>
+    <string name="btn_edit_apps">Edit Allowed Apps (Max 6)</string>
+    <string name="btn_notif_access">Grant Notification Filter Access</string>
+    <string name="label_suppress_notifs">Suppress non-allowed notifications</string>
+    <string name="entering_title">Entering Ultra Power Saver</string>
+    <string name="exiting_title">Exiting Ultra Power Saver</string>
+    <string name="progress_starting_enter">Preparing snapshot...</string>
+    <string name="progress_starting_exit">Restoring original settings...</string>
+    <string name="slot_add">Add</string>
+    <string name="exit_short">Exit</string>
+    <string name="clean_memory">Clean Memory</string>
+    <string name="search_hint">Search apps...</string>
+    <string name="save_apps">Save Slots</string>
+</resources>

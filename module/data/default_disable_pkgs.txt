@@ -1,0 +1,21 @@
+# Exact 7 packages disabled by HyperOS 3.0 (OS3.0.305.0.WOPINXM) during Ultra Battery Saver.
+# Lines starting with '#' are skipped. Only installed & currently-enabled packages are disabled,
+# and ONLY packages disabled by us are re-enabled on EXIT.
+
+com.facebook.services
+com.google.android.configupdater
+com.google.android.onetimeinitializer
+com.google.android.partnersetup
+com.google.android.printservice.recommendation
+
+# HyperOS 3.0 also disabled these 2 on Redmi 24115RA8EI.
+# Left commented by default because disabling them can break autofill/notification ranking
+# on some non-Xiaomi AOSP ROMs — uncomment only after testing on your target ROM:
+# com.google.android.ext.services
+# com.google.android.ext.shared
+
+# Optional HyperOS-only bloat/sync packages that HyperOS attempted to disable (safe if present):
+com.miui.voiceassist
+com.miui.systemAdSolution
+com.google.android.syncadapters.contacts
+com.google.android.backuptransport

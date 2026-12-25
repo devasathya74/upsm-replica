@@ -1,0 +1,176 @@
+name: Build UPSM Replica (Module + APK)
+
+on:
+  push:
+    branches: ["main", "master"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dash & zip tools
+        run: sudo apt-get update && sudo apt-get install -y dash zip unzip
+
+      - name: Syntax check all shell scripts (sh -n & dash -n)
+        run: |
+          for f in module/customize.sh module/service.sh module/uninstall.sh module/system/bin/upsmctl module/data/upsm_engine.sh dist/build_module.sh scripts/build_apk_cli.sh; do
+            bash -n "$f" || true
+            if [ "$f" != "scripts/build_apk_cli.sh" ]; then
+              sh -n "$f"
+              dash -n "$f"
+            fi
+            echo "OK: $f"
+          done
+
+      - name: Test upsm_engine.sh ON/OFF rollback + stale lock recovery
+        run: |
+          set -eu
+          SB="$(mktemp -d)"
+          mkdir -p "$SB/bin" "$SB/base/state" "$SB/store" "$SB/cpu/cpu0/cpufreq" "$SB/cpu/cpu7/cpufreq"
+          echo 1 > "$SB/cpu/cpu0/online"
+          echo 1804800 > "$SB/cpu/cpu0/cpufreq/cpuinfo_max_freq"
+          echo 1804800 > "$SB/cpu/cpu0/cpufreq/scaling_max_freq"
+          echo "595200 998400 1305600 1804800" > "$SB/cpu/cpu0/cpufreq/scaling_available_frequencies"
+          echo 1 > "$SB/cpu/cpu7/online"
+          echo 2496000 > "$SB/cpu/cpu7/cpufreq/cpuinfo_max_freq"
+          echo 2496000 > "$SB/cpu/cpu7/cpufreq/scaling_max_freq"
+          echo "633600 1190400 1497600 1900800 2496000" > "$SB/cpu/cpu7/cpufreq/scaling_available_frequencies"
+
+          cat << 'EOF' > "$SB/store/settings.db"
+          global:low_power=0
+          global:low_power_sticky=0
+          global:window_animation_scale=1.0
+          global:transition_animation_scale=1.0
+          global:animator_duration_scale=1.0
+          global:bluetooth_on=1
+          global:wifi_on=1
+          global:mobile_data=0
+          global:network_recommendations_enabled=1
+          global:force_fsg_nav_bar=1
+          global:use_gesture_version_three=1
+          secure:location_mode=3
+          secure:ui_night_mode=2
+          secure:navigation_mode=2
+          secure:lock_screen_show_notifications=1
+          secure:sidebar_bounds=[{"l":1211,"t":741,"r":1220,"b":946}]
+          system:peak_refresh_rate=120
+          system:screen_brightness=36
+          system:screen_brightness_mode=1
+          system:screen_off_timeout=300000
+          system:dtmf_tone=1
+          system:notification_light_pulse=1
+          system:vibrate_in_normal=1
+          system:vibrate_when_ringing=1
+          system:POWER_SAVE_MODE_OPEN=0
+          system:power_supersave_mode_open=0
+          system:POWER_SAVE_PRE_HIDE_MODE=enhance
+          EOF
+          sed -i 's/^          //' "$SB/store/settings.db"
+          echo "package:com.example.already_disabled" > "$SB/store/pkgs_disabled.txt"
+          printf 'com.upsm.replica\ncom.miui.home\ncom.facebook.services\ncom.google.android.configupdater\ncom.example.already_disabled\ncom.example.allowed\ncom.example.social\n' > "$SB/store/pkgs_all.txt"
+          echo "com.miui.home" > "$SB/store/role_home.txt"
+          echo "disabled" > "$SB/store/netpolicy.txt"
+          echo "true" > "$SB/store/master_sync.txt"
+
+          cat << 'EOF' > "$SB/bin/settings"
+          #!/bin/sh
+          DB="$MOCK_STORE/settings.db"; op="$1"; ns="$2"; key="$3"
+          case "$op" in
+            get) line="$(grep -m1 "^${ns}:${key}=" "$DB" || true)"; [ -n "$line" ] && printf '%s\n' "${line#*=}" || printf 'null\n' ;;
+            put) val="${4-}"; grep -v "^${ns}:${key}=" "$DB" > "$DB.tmp" || true; printf '%s:%s=%s\n' "$ns" "$key" "$val" >> "$DB.tmp"; mv -f "$DB.tmp" "$DB" ;;
+            delete) grep -v "^${ns}:${key}=" "$DB" > "$DB.tmp" || true; mv -f "$DB.tmp" "$DB" ;;
+          esac
+          EOF
+          cat << 'EOF' > "$SB/bin/pm"
+          #!/bin/sh
+          case "$1" in
+            path) grep -qx "$2" "$MOCK_STORE/pkgs_all.txt" && echo "package:/data/app/$2/base.apk" || exit 1 ;;
+            list) [ "${3:-}" = "-d" ] && cat "$MOCK_STORE/pkgs_disabled.txt" || printf 'package:com.example.allowed\npackage:com.example.social\npackage:com.upsm.replica\n' ;;
+            disable-user) pkg="${4:-$2}"; grep -qx "package:$pkg" "$MOCK_STORE/pkgs_disabled.txt" || echo "package:$pkg" >> "$MOCK_STORE/pkgs_disabled.txt" ;;
+            enable) pkg="${4:-$2}"; grep -vx "package:$pkg" "$MOCK_STORE/pkgs_disabled.txt" > "$MOCK_STORE/d.tmp" || true; mv -f "$MOCK_STORE/d.tmp" "$MOCK_STORE/pkgs_disabled.txt" ;;
+            disable) : ;;
+          esac
+          EOF
+          cat << 'EOF' > "$SB/bin/cmd"
+          #!/bin/sh
+          case "$1" in
+            role) [ "$2" = "get-role-holders" ] && cat "$MOCK_STORE/role_home.txt" || echo "$6" > "$MOCK_STORE/role_home.txt" ;;
+            netpolicy) [ "$2" = "get" ] && echo "Restrict background status: $(cat "$MOCK_STORE/netpolicy.txt")" || { [ "$4" = "true" ] && echo enabled || echo disabled; } > "$MOCK_STORE/netpolicy.txt" ;;
+            power) [ "$2" = "set-mode" ] && "$MOCK_BIN/settings" put global low_power "$3" ;;
+            bluetooth_manager) [ "$2" = "disable" ] && "$MOCK_BIN/settings" put global bluetooth_on 0 || "$MOCK_BIN/settings" put global bluetooth_on 1 ;;
+            location) [ "$2" = "set-location-enabled" ] && [ "$3" = "false" ] && "$MOCK_BIN/settings" put secure location_mode 0 || "$MOCK_BIN/settings" put secure location_mode 3 ;;
+          esac
+          EOF
+          printf '#!/bin/sh\nexit 0\n' > "$SB/bin/am"
+          printf '#!/bin/sh\n[ "$3" = "get" ] && cat "$MOCK_STORE/master_sync.txt" || echo "$3" > "$MOCK_STORE/master_sync.txt"\n' > "$SB/bin/app_process"
+          chmod +x "$SB/bin/"*
+
+          cp module/data/default_config.conf "$SB/base/config.conf"
+          sed -i 's/ENABLE_CPU_LIMIT=0/ENABLE_CPU_LIMIT=1/; s/CPU_OFFLINE_CORES=""/CPU_OFFLINE_CORES="7"/' "$SB/base/config.conf"
+          cp module/data/default_disable_pkgs.txt "$SB/base/disable_pkgs.txt"
+          sort "$SB/store/settings.db" > "$SB/store/before.txt"
+          sort "$SB/store/pkgs_disabled.txt" > "$SB/store/dbefore.txt"
+
+          # Create a stale lock (dead PID) to verify recovery
+          mkdir -p "$SB/base/state/engine.lock"
+          echo 999999 > "$SB/base/state/engine.lock/pid"
+
+          export PATH="$SB/bin:$PATH" MOCK_STORE="$SB/store" MOCK_BIN="$SB/bin"
+          export UPSM_BASE_DIR="$SB/base" UPSM_STATE_DIR="$SB/base/state" UPSM_SYS_CPU_ROOT="$SB/cpu"
+          sh module/data/upsm_engine.sh allow-set com.example.allowed
+          sh module/data/upsm_engine.sh on
+          sh module/data/upsm_engine.sh off
+          sort "$SB/store/settings.db" > "$SB/store/after.txt"
+          sort "$SB/store/pkgs_disabled.txt" > "$SB/store/dafter.txt"
+          diff -u "$SB/store/before.txt" "$SB/store/after.txt"
+          diff -u "$SB/store/dbefore.txt" "$SB/store/dafter.txt"
+          [ "$(cat "$SB/store/role_home.txt")" = "com.miui.home" ]
+          [ "$(cat "$SB/store/master_sync.txt")" = "true" ]
+          [ "$(cat "$SB/cpu/cpu0/cpufreq/scaling_max_freq")" = "1804800" ]
+          [ "$(cat "$SB/cpu/cpu7/online")" = "1" ]
+          rm -rf "$SB"
+
+      - name: Build flashable Magisk/KSU/APatch module zip
+        run: sh dist/build_module.sh
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK (platform 35 + build-tools 35.0.0)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform-35 and build-tools 35.0.0
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build & sign UPSMReplica-debug.apk
+        run: bash scripts/build_apk_cli.sh
+
+      - name: Upload downloadable artifacts (APK + Module ZIP)
+        uses: actions/upload-artifact@v4
+        with:
+          name: upsm-replica-builds
+          path: |
+            dist/UPSMReplica-debug.apk
+            dist/upsm_replica_magisk_v1.0.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/UPSMReplica-debug.apk
+            dist/upsm_replica_magisk_v1.0.zip

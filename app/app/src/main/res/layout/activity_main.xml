@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/amoled_black"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/app_name"
+        android:textColor="@color/text_primary"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_main_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/status_inactive"
+        android:textColor="@color/accent_green"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tv_root_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@color/surface_dark"
+        android:padding="16dp"
+        android:text="Checking root and module..."
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btn_toggle_upsm"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="@color/accent_green"
+        android:text="@string/btn_enter_upsm"
+        android:textAllCaps="false"
+        android:textColor="@color/amoled_black"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btn_edit_apps"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="@color/surface_pill"
+        android:text="@string/btn_edit_apps"
+        android:textAllCaps="false"
+        android:textColor="@color/text_primary" />
+
+    <Switch
+        android:id="@+id/sw_notif_suppress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="@string/label_suppress_notifs"
+        android:textColor="@color/text_primary"
+        android:textSize="15sp" />
+
+    <Button
+        android:id="@+id/btn_notif_access"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="@color/surface_pill"
+        android:text="@string/btn_notif_access"
+        android:textAllCaps="false"
+        android:textColor="@color/text_secondary" />
+
+</LinearLayout>

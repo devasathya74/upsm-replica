@@ -1,0 +1,17 @@
+# Build & IDE caches
+.gradle/
+app/.gradle/
+app/build/
+app/app/build/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+*.swp
+*.bak
+*.log
+*.keystore
+*.jks
+
+# Keep dist/build_module.sh and compiled zip optional — CI builds fresh artifacts too

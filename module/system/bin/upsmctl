@@ -1,0 +1,3 @@
+#!/system/bin/sh
+# CLI wrapper installed to /system/bin/upsmctl
+exec /system/bin/sh /data/adb/upsm_replica/upsm_engine.sh "$@"
